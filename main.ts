@@ -4,7 +4,7 @@
 // Deterministic, no network, stdlib only. The word is baked into this
 // source file so every run produces the identical byte output.
 
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const WORD = "footnote";
@@ -20,6 +20,15 @@ function main(): void {
   // Single word, no trailing explanation, no extra whitespace.
   writeFileSync(tmp, WORD, { encoding: "utf8" });
   renameSync(tmp, target);
+
+  // Verify the published file holds exactly the word: a partial or
+  // stale write must fail loudly instead of shipping a wrong entry.
+  const written: string = readFileSync(target, { encoding: "utf8" });
+  if (written !== WORD) {
+    throw new Error(
+      `entry.txt mismatch: expected ${JSON.stringify(WORD)}, got ${JSON.stringify(written)}`,
+    );
+  }
 }
 
 main();
